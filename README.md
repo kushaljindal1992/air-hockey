@@ -170,13 +170,131 @@ NODE_ENV=production         # Environment mode
 CORS_ORIGIN=*              # CORS allowed origins
 ```
 
+### Local Development
+1. **Install dependencies:**
+   ```bash
+   npm run install-server
+   npm run install-client
+   ```
+
+2. **Start development server:**
+   ```bash
+   npm run dev
+   ```
+
+### Docker Deployment
+
+The project includes a multi-stage Dockerfile that:
+1. **Builds the client** using Vite in a Node.js container
+2. **Builds the server** TypeScript code
+3. **Creates a production image** with only runtime dependencies
+4. **Serves static files** from the server for the complete application
+
+#### Using Docker Compose (Recommended for local testing)
+```bash
+# Build and run with Docker Compose
+docker-compose up --build
+
+# Run in background
+docker-compose up -d --build
+
+# View logs
+docker-compose logs -f
+
+# Stop services
+docker-compose down
+```
+
+#### Manual Docker Build
+```bash
+# Build the Docker image
+docker build -t air-hockey .
+
+# Run the container
+docker run -p 3000:3000 -e NODE_ENV=production air-hockey
+```
+
+#### Docker Features
+- **Multi-stage build** for optimized image size
+- **Non-root user** for security
+- **Health checks** for container monitoring
+- **Signal handling** with dumb-init
+- **Production optimizations** with minimal dependencies
+
+### Google Cloud Run Deployment
+
+#### Prerequisites
+- Google Cloud account with billing enabled
+- [Google Cloud CLI](https://cloud.google.com/sdk/docs/install) installed and authenticated
+
+#### Automated Deployment (Recommended)
+
+**For Linux/macOS:**
+```bash
+# Make the script executable
+chmod +x deploy.sh
+
+# Deploy to Cloud Run
+./deploy.sh your-project-id us-central1
+```
+
+**For Windows (PowerShell):**
+```powershell
+# Deploy to Cloud Run
+.\deploy.ps1 -ProjectId "your-project-id" -Region "us-central1"
+```
+
+#### Manual Cloud Run Deployment
+
+1. **Set up your project:**
+   ```bash
+   # Set your project ID
+   export PROJECT_ID="your-project-id"
+   gcloud config set project $PROJECT_ID
+
+   # Enable required APIs
+   gcloud services enable cloudbuild.googleapis.com
+   gcloud services enable run.googleapis.com
+   gcloud services enable containerregistry.googleapis.com
+   ```
+
+2. **Build and deploy:**
+   ```bash
+   # Submit build to Cloud Build
+   gcloud builds submit --config cloudbuild.yaml
+
+   # Or build and deploy manually
+   gcloud builds submit --tag gcr.io/$PROJECT_ID/air-hockey
+   gcloud run deploy air-hockey \
+     --image gcr.io/$PROJECT_ID/air-hockey \
+     --platform managed \
+     --region us-central1 \
+     --allow-unauthenticated \
+     --memory 1Gi \
+     --port 3000
+   ```
+
+3. **Access your application:**
+   Your app will be available at: `https://air-hockey-[PROJECT_ID]-uc.a.run.app`
+
+#### Cloud Run Configuration
+
+The deployment is configured with:
+- **Memory:** 1GB (suitable for multiplayer game server)
+- **CPU:** 1 vCPU
+- **Concurrency:** 1000 (for handling multiple Socket.IO connections)
+- **Timeout:** 300 seconds
+- **Auto-scaling:** 0-10 instances based on demand
+- **Health check:** `/health` endpoint for service monitoring
+
 ### Production Considerations
-1. **Use a process manager** (PM2, forever)
-2. **Set up reverse proxy** (nginx, Apache)
-3. **Configure CORS** for your domain
-4. **Add HTTPS** for secure connections
-5. **Use a database** for persistent statistics
+1. **Use a process manager** (PM2, forever) for non-containerized deployments
+2. **Set up reverse proxy** (nginx, Apache) if needed
+3. **Configure CORS** for your specific domain in production
+4. **Add HTTPS** for secure WebSocket connections
+5. **Use a database** for persistent player statistics
 6. **Set up monitoring** and logging
+7. **Configure environment-specific settings**
 
 ## 🤝 Contributing
 
@@ -250,9 +368,26 @@ air-hockey/
 ├── server/                # Backend Node.js server
 │   ├── server.js         # Express server with Socket.IO
 │   └── package.json      # Server dependencies
+├── Dockerfile            # Multi-stage Docker build configuration
+├── .dockerignore         # Docker build context exclusions
+├── docker-compose.yml    # Local Docker development setup
+├── cloudbuild.yaml       # Google Cloud Build configuration
+├── deploy.sh             # Cloud Run deployment script (Linux/macOS)
+├── deploy.ps1            # Cloud Run deployment script (Windows)
 ├── package.json          # Root package.json with scripts
 └── README.md            # This file
 ```
+
+### Deployment Files
+
+| File | Purpose |
+|------|---------|
+| `Dockerfile` | Multi-stage build for production container |
+| `.dockerignore` | Excludes unnecessary files from Docker context |
+| `docker-compose.yml` | Local development with Docker |
+| `cloudbuild.yaml` | Google Cloud Build CI/CD configuration |
+| `deploy.sh` | Automated Cloud Run deployment (Bash) |
+| `deploy.ps1` | Automated Cloud Run deployment (PowerShell) |
 
 ## 🎯 How to Play
 
