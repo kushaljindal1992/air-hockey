@@ -2,18 +2,38 @@ import express from 'express';
 import http from 'http';
 import { Server, Socket } from 'socket.io';
 import cors from 'cors';
+import path from 'path';
 import { RoomManager } from './game/RoomManager';
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: "*", // In production, specify your client URL
+    origin: process.env.NODE_ENV === 'production' ? false : "*",
     methods: ["GET", "POST"]
   }
 });
 
 app.use(cors());
+
+// Serve static files in production
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(path.join(__dirname, '../public')));
+}
+
+// Health check endpoint for Cloud Run
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Serve the main game page
+app.get('/', (req, res) => {
+  if (process.env.NODE_ENV === 'production') {
+    res.sendFile(path.join(__dirname, '../public/index.html'));
+  } else {
+    res.json({ message: 'Air Hockey Server is running. Connect your client to play!' });
+  }
+});
 
 // Initialize Room Manager
 const roomManager = new RoomManager();
