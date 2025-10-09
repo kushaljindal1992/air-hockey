@@ -148,7 +148,7 @@ export class GameScene extends Phaser.Scene {
       CANVAS_HEIGHT / 2,
       15,
       GOAL_WIDTH,
-      0xff6b6b
+      0xffd700  // Gold color to match Player 1
     );
     this.leftGoal.setStrokeStyle(2, 0xffffff, 0.8);
     
@@ -161,7 +161,7 @@ export class GameScene extends Phaser.Scene {
       CANVAS_HEIGHT / 2,
       15,
       GOAL_WIDTH,
-      0x4dabf7
+      0x00d4ff  // Cyan color to match Player 2
     );
     
     // Enhanced Puck with glow effect
@@ -188,18 +188,19 @@ export class GameScene extends Phaser.Scene {
     this.scorePanel.setDepth(10);
     this.scorePanel.setScrollFactor(0);
 
-    // Modern scoreboard background with gradient
+    // Modern scoreboard background with gradient - made transparent
     const scoreBg = this.add.graphics();
-    scoreBg.fillGradientStyle(0x1a1a2e, 0x16213e, 0x0f3460, 0x533483);
+    // Use transparent background so puck is visible behind scoreboard
+    scoreBg.fillStyle(0x1a1a2e, 0.3); // Semi-transparent background
     scoreBg.fillRoundedRect(-220, -35, 440, 70, 20);
     
     // Border and glow effect
     scoreBg.lineStyle(3, 0x74b9ff, 0.8);
     scoreBg.strokeRoundedRect(-220, -35, 440, 70, 20);
     
-    // Inner shadow effect
+    // Inner shadow effect - made more transparent
     const innerShadow = this.add.graphics();
-    innerShadow.fillStyle(0x000000, 0.3);
+    innerShadow.fillStyle(0x000000, 0.1); // Reduced opacity from 0.3 to 0.1
     innerShadow.fillRoundedRect(-215, -30, 430, 60, 17);
     
     // VS text in center
@@ -620,18 +621,22 @@ private sendPaddlePosition(x: number, y: number) {
         const winnerIndex = orderedPlayers.findIndex(player => player?.id === state.winnerId);
         this.scoreBackground.clear();
         if (winnerIndex === 0) {
-          this.scoreBackground.fillGradientStyle(0x2e7d32, 0x4caf50, 0x388e3c, 0x66bb6a);
+          // Winner background - semi-transparent green
+          this.scoreBackground.fillStyle(0x4caf50, 0.4);
         } else if (winnerIndex === 1) {
-          this.scoreBackground.fillGradientStyle(0x1565c0, 0x2196f3, 0x1976d2, 0x42a5f5);
+          // Winner background - semi-transparent blue
+          this.scoreBackground.fillStyle(0x2196f3, 0.4);
         } else {
-          this.scoreBackground.fillGradientStyle(0x1a1a2e, 0x16213e, 0x0f3460, 0x533483);
+          // Default background - semi-transparent
+          this.scoreBackground.fillStyle(0x1a1a2e, 0.3);
         }
         this.scoreBackground.fillRoundedRect(-220, -35, 440, 70, 20);
         this.scoreBackground.lineStyle(3, 0x74b9ff, 0.8);
         this.scoreBackground.strokeRoundedRect(-220, -35, 440, 70, 20);
       } else {
         this.scoreBackground.clear();
-        this.scoreBackground.fillGradientStyle(0x1a1a2e, 0x16213e, 0x0f3460, 0x533483);
+        // Default background - semi-transparent
+        this.scoreBackground.fillStyle(0x1a1a2e, 0.3);
         this.scoreBackground.fillRoundedRect(-220, -35, 440, 70, 20);
         this.scoreBackground.lineStyle(3, 0x74b9ff, 0.8);
         this.scoreBackground.strokeRoundedRect(-220, -35, 440, 70, 20);
