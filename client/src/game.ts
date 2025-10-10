@@ -3,8 +3,11 @@ import { BootScene } from './scenes/BootScene';
 import { LobbyScene } from './scenes/LobbyScene';
 import { GameScene } from './scenes/GameScene';
 
-// Check if we're on the game page or lobby page
-const isGamePage = window.location.pathname.includes('game.html');
+// Check URL parameters to determine if we should go directly to game
+const urlParams = new URLSearchParams(window.location.search);
+const roomId = urlParams.get('room');
+const playerName = urlParams.get('name');
+const isDirectGameAccess = roomId && playerName;
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -12,7 +15,7 @@ const config: Phaser.Types.Core.GameConfig = {
   height: 500,
   parent: 'game-container',
   backgroundColor: '#1a3a1a',
-  scene: isGamePage ? [BootScene, GameScene] : [BootScene, LobbyScene],
+  scene: isDirectGameAccess ? [BootScene, GameScene] : [BootScene, LobbyScene],
   physics: {
     default: 'arcade',
     arcade: {

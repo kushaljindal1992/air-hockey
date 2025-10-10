@@ -8,7 +8,11 @@ export class BootScene extends Phaser.Scene {
   }
 
   init() {
-    this.isGamePage = window.location.pathname.includes('game.html');
+    // Check URL parameters to determine if we should go directly to game
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomId = urlParams.get('room');
+    const playerName = urlParams.get('name');
+    this.isGamePage = !!(roomId && playerName);
   }
 
   preload() {

@@ -502,7 +502,7 @@ export class LobbyScene extends Phaser.Scene {
     
     // Generate random room ID
     const randomRoomId = Math.random().toString(36).substring(2, 8).toUpperCase();
-    window.location.href = `/game.html?room=${randomRoomId}&name=${encodeURIComponent(playerName)}`;
+    window.location.href = `/?room=${randomRoomId}&name=${encodeURIComponent(playerName)}`;
   }
 
   private handleCreatePrivate() {
@@ -525,7 +525,7 @@ export class LobbyScene extends Phaser.Scene {
     this.privateRoomId = Math.random().toString(36).substring(2, 8).toUpperCase();
     
     // Show shareable link with nice styling
-    const shareUrl = `${window.location.origin}/game.html?room=${this.privateRoomId}&name=${encodeURIComponent(playerName)}`;
+    const shareUrl = `${window.location.origin}/?room=${this.privateRoomId}&name=${encodeURIComponent(playerName)}`;
     // Show plain, non-bold white status text with the shareable link
     this.statusText.setText([
       `✨ Private room created! Room Code: ${this.privateRoomId}`,
@@ -640,7 +640,7 @@ export class LobbyScene extends Phaser.Scene {
       ease: 'Power2'
     });
     
-    window.location.href = `/game.html?room=${roomId}&name=${encodeURIComponent(playerName)}`;
+    window.location.href = `/?room=${roomId}&name=${encodeURIComponent(playerName)}`;
   }
 
   update() {
