@@ -5,7 +5,8 @@
 $PROJECT_ID = "psquared-463805"
 $SERVICE_NAME = "air-hockey-server"
 $REGION = "us-central1"
-$IMAGE_NAME = "gcr.io/$PROJECT_ID/$SERVICE_NAME"
+$REPOSITORY = "air-hockey-repo"
+$IMAGE_NAME = "$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$SERVICE_NAME"
 
 Write-Host "🚀 Air Hockey Server Cloud Run Deployment" -ForegroundColor Green
 Write-Host "================================="
@@ -38,7 +39,23 @@ function Setup-GCloud {
     Write-Host "Enabling required APIs..."
     gcloud services enable run.googleapis.com
     gcloud services enable cloudbuild.googleapis.com
-    gcloud services enable containerregistry.googleapis.com
+    gcloud services enable artifactregistry.googleapis.com
+    
+    # Create Artifact Registry repository if it doesn't exist
+    Write-Host "Creating Artifact Registry repository..."
+    gcloud artifacts repositories create $REPOSITORY `
+        --repository-format=docker `
+        --location=$REGION `
+        --description="Docker repository for air hockey server" `
+        --quiet 2>$null
+    
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "Repository might already exist, continuing..." -ForegroundColor Yellow
+    }
+    
+    # Configure Docker authentication for Artifact Registry
+    Write-Host "Configuring Docker authentication for Artifact Registry..."
+    gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
     
     Write-Host "✅ Google Cloud setup complete" -ForegroundColor Green
 }

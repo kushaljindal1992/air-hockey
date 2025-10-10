@@ -1,7 +1,10 @@
-# Multi-stage Dockerfile for a JS/TS single-page app (works with Create React App, Vite, etc.)
+# Multi-stage Dockerfile for Vite TypeScript client
 
 FROM node:18-alpine AS builder
 WORKDIR /app
+
+# Install build dependencies for native modules
+RUN apk add --no-cache python3 make g++
 
 # Install dependencies
 COPY package*.json ./
@@ -17,14 +20,14 @@ RUN npm run build
 RUN if [ -d build ]; then mv build /app/out; elif [ -d dist ]; then mv dist /app/out; else echo "Build output not found" >&2; exit 1; fi
 
 FROM nginx:stable-alpine AS runner
-ARG APP_PORT=80
+ARG APP_PORT=8080
 EXPOSE $APP_PORT
 
 # Replace default nginx config with SPA-friendly config (fallback to index.html)
 RUN rm /etc/nginx/conf.d/default.conf
 RUN cat > /etc/nginx/conf.d/default.conf <<'EOF'
 server {
-  listen 80;
+  listen 8080;
   server_name _;
   root /usr/share/nginx/html;
   index index.html;

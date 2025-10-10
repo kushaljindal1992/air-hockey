@@ -408,7 +408,7 @@ export class GameScene extends Phaser.Scene {
     }
     
   // Vite exposes env variables via import.meta.env
-  const SERVER_URL = (import.meta as any).env?.VITE_SERVER_URL || 'http://localhost:3000';
+  const SERVER_URL = (import.meta as any).env?.VITE_SERVER_URL || 'https://air-hockey-server-bjr635i5za-uc.a.run.app';
     
     this.socket = io(SERVER_URL, {
       transports: ['websocket'],
