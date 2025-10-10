@@ -93,7 +93,7 @@ function Deploy-ToCloudRun {
         --port 8080 `
         --memory 256Mi `
         --cpu 0.5 `
-        --concurrency 1000 `
+        --concurrency 1 `
         --max-instances 10 `
         --set-env-vars "NODE_ENV=production" `
         --timeout 300

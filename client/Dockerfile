@@ -23,7 +23,7 @@ FROM nginx:stable-alpine AS runner
 ARG APP_PORT=8080
 EXPOSE $APP_PORT
 
-# Replace default nginx config with SPA-friendly config (fallback to index.html)
+# Replace default nginx config with multi-page support
 RUN rm /etc/nginx/conf.d/default.conf
 RUN cat > /etc/nginx/conf.d/default.conf <<'EOF'
 server {
@@ -31,8 +31,26 @@ server {
   server_name _;
   root /usr/share/nginx/html;
   index index.html;
+  
+  # Serve static files directly
   location / {
-    try_files $uri $uri/ /index.html;
+    try_files $uri $uri/ @fallback;
+  }
+  
+  # Fallback for SPA routes
+  location @fallback {
+    try_files /index.html =404;
+  }
+  
+  # Specific handling for game.html
+  location = /game.html {
+    try_files /game.html =404;
+  }
+  
+  # Cache static assets
+  location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg)$ {
+    expires 1y;
+    add_header Cache-Control "public, immutable";
   }
 }
 EOF
