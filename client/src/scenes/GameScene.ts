@@ -5,7 +5,7 @@ import { interpolateState } from '../utils/interpolate';
 
 const CANVAS_WIDTH = 800;
 const CANVAS_HEIGHT = 500;
-const PADDLE_RADIUS = 30;
+const PADDLE_RADIUS = 25;
 const PUCK_RADIUS = 15;
 const GOAL_WIDTH = 100;
 
@@ -130,7 +130,7 @@ export class GameScene extends Phaser.Scene {
     this.centerLine.lineStyle(3, 0xffffff, 0.6);
     this.centerLine.setDepth(1);
     // Draw dashed center line manually
-    const dashHeight = 12;
+    const dashHeight = 10;
     const gap = 10;
     for (let y = 10; y < CANVAS_HEIGHT - 10; y += dashHeight + gap) {
       if (Math.abs(y - CANVAS_HEIGHT / 2) > 55) { // Skip center circle area
@@ -205,7 +205,7 @@ export class GameScene extends Phaser.Scene {
     
     // VS text in center
     const vsText = this.add.text(0, 2, 'VS', {
-      fontSize: '18px',
+      fontSize: '16px',
       color: '#ffffff',
       fontFamily: 'Arial Black',
       fontStyle: 'bold',
@@ -215,7 +215,7 @@ export class GameScene extends Phaser.Scene {
     vsText.setAlpha(0.55);
 
     const leftName = this.add.text(-150, -15, 'Player 1', {
-      fontSize: '15px',
+      fontSize: '14px',
       color: '#ffd700',
       fontFamily: 'Inter, Arial',
       fontStyle: '600',
@@ -303,7 +303,7 @@ export class GameScene extends Phaser.Scene {
       18,
       '🖱️ Mouse Mode',
       {
-        fontSize: '15px',
+        fontSize: '14px',
         color: '#ffffff',
         fontFamily: 'Inter, Arial',
         fontStyle: 'bold',
@@ -330,15 +330,15 @@ export class GameScene extends Phaser.Scene {
       CANVAS_HEIGHT - 25,
       'Move your paddle with the mouse or a finger. Score 7 to win! (ESC to exit)',
       {
-        fontSize: '16px',
+        fontSize: '14px',
         color: '#ffffff',
         fontFamily: 'Arial',
-        fontStyle: 'bold',
+    
         align: 'center',
         backgroundColor: 'rgba(26, 58, 26, 0.9)',
         padding: { left: 20, right: 20, top: 8, bottom: 8 },
         stroke: '#4a7c59',
-        strokeThickness: 1
+        strokeThickness: 0.5
       }
     ).setOrigin(0.5, 1);
     this.instructionsText.setDepth(10);

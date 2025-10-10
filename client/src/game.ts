@@ -8,8 +8,8 @@ const isGamePage = window.location.pathname.includes('game.html');
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
-  width: 900,
-  height: 600,
+  width: 800,
+  height: 500,
   parent: 'game-container',
   backgroundColor: '#1a3a1a',
   scene: isGamePage ? [BootScene, GameScene] : [BootScene, LobbyScene],

@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 export class LobbyScene extends Phaser.Scene {
   private playerNameInput!: HTMLInputElement;
   private roomCodeInput!: HTMLInputElement;
+  private copiedBubble?: HTMLDivElement;
   private background!: Phaser.GameObjects.Rectangle;
   private titleText!: Phaser.GameObjects.Text;
   private subtitleText!: Phaser.GameObjects.Text;
@@ -21,11 +22,11 @@ export class LobbyScene extends Phaser.Scene {
     subtitle: 0.28,
     nameLabel: 0.38,
     nameInput: 0.44,
-    quickPlay: 0.55,
-    createPrivate: 0.64,
-    roomLabel: 0.74,
-    roomInput: 0.79,
-  joinButton: 0.89, // increased for top margin
+    quickPlay: 0.52,
+    createPrivate: 0.61,
+    roomLabel: 0.70,
+    roomInput: 0.75,
+  joinButton: 0.84, // increased for top margin
     status: 0.94
   };
   private lastLayoutSize: { width: number; height: number } | null = null;
@@ -61,7 +62,7 @@ export class LobbyScene extends Phaser.Scene {
       height * this.layout.title,
       'AIR HOCKEY',
       {
-        fontSize: '40px',
+        fontSize: '30px',
         color: '#ffffff',
         fontFamily: 'Inter, Arial',
         stroke: 'rgba(59, 130, 246, 0.8)',
@@ -116,6 +117,21 @@ export class LobbyScene extends Phaser.Scene {
     this.playerNameInput.classList.add('ignore-touch');
     document.body.appendChild(this.playerNameInput);
 
+  // Create copied bubble (hidden by default)
+  this.copiedBubble = document.createElement('div');
+  this.copiedBubble.style.position = 'absolute';
+  this.copiedBubble.style.padding = '8px 12px';
+  this.copiedBubble.style.background = 'rgba(0,0,0,0.8)';
+  this.copiedBubble.style.color = '#fff';
+  this.copiedBubble.style.borderRadius = '16px';
+  this.copiedBubble.style.fontSize = '13px';
+  this.copiedBubble.style.pointerEvents = 'none';
+  this.copiedBubble.style.opacity = '0';
+  this.copiedBubble.style.transform = 'translateY(8px)';
+  this.copiedBubble.style.transition = 'opacity 220ms ease, transform 220ms ease';
+  this.copiedBubble.classList.add('ignore-touch');
+  document.body.appendChild(this.copiedBubble);
+
     // Create beautiful buttons with animations
     this.quickPlayButton = this.createButton(
       width / 2,
@@ -138,7 +154,7 @@ export class LobbyScene extends Phaser.Scene {
       height * this.layout.roomLabel,
       'Join Existing Room',
       {
-        fontSize: '20px',
+        fontSize: '12px',
         color: '#e2e8f0',
         fontFamily: 'Inter, Arial',
         align: 'center'
@@ -159,7 +175,7 @@ export class LobbyScene extends Phaser.Scene {
     this.roomCodeInput.style.fontFamily = 'Inter, sans-serif';
     this.roomCodeInput.style.backdropFilter = 'blur(10px)';
     this.roomCodeInput.style.transition = 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)';
-  this.roomCodeInput.style.marginTop = '16px'; // Add top margin
+  this.roomCodeInput.style.marginTop = '8px'; // Add top margin
     this.roomCodeInput.classList.add('ignore-touch');
     document.body.appendChild(this.roomCodeInput);
 
@@ -176,12 +192,12 @@ export class LobbyScene extends Phaser.Scene {
       height * this.layout.status,
       '',
       {
-        fontSize: '14px',
+        fontSize: '12px',
         color: '#94a3b8',
         fontFamily: 'Inter, Arial',
         align: 'center',
         wordWrap: { width: width * 0.85 },
-        lineSpacing: 8
+        lineSpacing: 4
       }
     ).setOrigin(0.5);
 
@@ -253,7 +269,7 @@ export class LobbyScene extends Phaser.Scene {
     glowGraphics.setBlendMode(Phaser.BlendModes.ADD);
 
     const buttonText = this.add.text(0, 0, text, {
-      fontSize: '18px',
+      fontSize: '14px',
       color: '#ffffff',
       fontFamily: 'Inter, Arial',
       align: 'center'
@@ -510,12 +526,13 @@ export class LobbyScene extends Phaser.Scene {
     
     // Show shareable link with nice styling
     const shareUrl = `${window.location.origin}/game.html?room=${this.privateRoomId}&name=${encodeURIComponent(playerName)}`;
+    // Show plain, non-bold white status text with the shareable link
     this.statusText.setText([
-      '✨ Private room created!',
-      `🔑 Room Code: ${this.privateRoomId}`,
-      '📤 Share this link with your friend:',
+      `✨ Private room created! Room Code: ${this.privateRoomId}`,
+      'Share this link with your friend:',
       shareUrl
     ].join('\n'));
+    this.statusText.setColor('#FFFFFF');
     
     // Animate status text
     this.statusText.setAlpha(0);
@@ -538,10 +555,47 @@ export class LobbyScene extends Phaser.Scene {
         yoyo: true,
         ease: 'Power2'
       });
+      this.showCopiedBubble('link Copied to clipboard');
     }).catch(err => {
       console.error('Could not copy text: ', err);
       this.statusText.setColor('#ef4444');
+      this.showCopiedBubble('Copy failed');
     });
+  }
+
+  private showCopiedBubble(message: string) {
+    if (!this.copiedBubble) return;
+    this.copiedBubble.textContent = message;
+
+    // Position near the createPrivateButton
+    try {
+      const bounds = this.game.canvas.getBoundingClientRect();
+      const btn = this.createPrivateButton;
+      const pt = btn.getWorldTransformMatrix();
+      // place bubble centered above the button
+      const x = bounds.left + btn.x - this.copiedBubble.offsetWidth / 2 + bounds.width / 2 - this.scale.width/2;
+      const y = bounds.top + btn.y - 40;
+      // fallback: center top area
+      this.copiedBubble.style.left = `${Math.round(bounds.left + bounds.width/2 - this.copiedBubble.offsetWidth/2)}px`;
+      this.copiedBubble.style.top = `${Math.round(bounds.top + bounds.height * (this.layout.createPrivate - 0.07))}px`;
+    } catch (e) {
+      // ignore positioning errors
+    }
+
+    // Show
+    requestAnimationFrame(() => {
+      if (!this.copiedBubble) return;
+      this.copiedBubble.style.opacity = '1';
+      this.copiedBubble.style.transform = 'translateY(0)';
+    });
+
+    // Auto-hide after 2 seconds
+    window.clearTimeout((this.copiedBubble as any)._hideTimeout);
+    (this.copiedBubble as any)._hideTimeout = window.setTimeout(() => {
+      if (!this.copiedBubble) return;
+      this.copiedBubble.style.opacity = '0';
+      this.copiedBubble.style.transform = 'translateY(8px)';
+    }, 2000);
   }
 
   private handleJoinRoom() {
