@@ -1,0 +1,13 @@
+node_modules
+npm-debug.log
+package-lock.json
+.vscode
+.git
+.gitignore
+.env
+dist
+build
+out
+*.local
+.DS_Store
+coverage
