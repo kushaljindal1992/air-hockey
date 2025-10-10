@@ -8,7 +8,7 @@ RUN apk add --no-cache python3 make g++
 
 # Install dependencies
 COPY package*.json ./
-RUN npm ci --prefer-offline --no-audit
+RUN npm install --prefer-offline --no-audit
 
 # Copy source and build
 COPY . .
