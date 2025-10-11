@@ -283,7 +283,7 @@ export class GameScene extends Phaser.Scene {
       CANVAS_HEIGHT / 2,
       '',
       {
-        fontSize: '28px',
+        fontSize: '20px',
         color: '#ffffff',
         fontFamily: 'Arial',
         fontStyle: 'bold',
