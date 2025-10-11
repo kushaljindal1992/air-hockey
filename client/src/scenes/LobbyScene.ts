@@ -121,7 +121,7 @@ export class LobbyScene extends Phaser.Scene {
   this.copiedBubble = document.createElement('div');
   this.copiedBubble.style.position = 'absolute';
   this.copiedBubble.style.padding = '8px 12px';
-  this.copiedBubble.style.background = 'rgba(0,0,0,0.8)';
+  this.copiedBubble.style.background = 'rgba(0,0,0,0.85)';
   this.copiedBubble.style.color = '#fff';
   this.copiedBubble.style.borderRadius = '16px';
   this.copiedBubble.style.fontSize = '13px';
@@ -129,6 +129,10 @@ export class LobbyScene extends Phaser.Scene {
   this.copiedBubble.style.opacity = '0';
   this.copiedBubble.style.transform = 'translateY(8px)';
   this.copiedBubble.style.transition = 'opacity 220ms ease, transform 220ms ease';
+  this.copiedBubble.style.willChange = 'opacity, transform';
+  // Ensure the bubble appears above the game canvas
+  this.copiedBubble.style.zIndex = '9999';
+  this.copiedBubble.style.textAlign = 'center';
   this.copiedBubble.classList.add('ignore-touch');
   document.body.appendChild(this.copiedBubble);
 
@@ -567,17 +571,22 @@ export class LobbyScene extends Phaser.Scene {
     if (!this.copiedBubble) return;
     this.copiedBubble.textContent = message;
 
-    // Position near the createPrivateButton
+    // Position near the createPrivateButton (fallbacks to centered above canvas)
     try {
       const bounds = this.game.canvas.getBoundingClientRect();
-      const btn = this.createPrivateButton;
-      const pt = btn.getWorldTransformMatrix();
-      // place bubble centered above the button
-      const x = bounds.left + btn.x - this.copiedBubble.offsetWidth / 2 + bounds.width / 2 - this.scale.width/2;
-      const y = bounds.top + btn.y - 40;
-      // fallback: center top area
-      this.copiedBubble.style.left = `${Math.round(bounds.left + bounds.width/2 - this.copiedBubble.offsetWidth/2)}px`;
-      this.copiedBubble.style.top = `${Math.round(bounds.top + bounds.height * (this.layout.createPrivate - 0.07))}px`;
+      // place bubble centered above the createPrivate button area
+      const centerX = bounds.left + bounds.width / 2;
+      const topY = bounds.top + bounds.height * (this.layout.createPrivate - 0.08);
+      const left = Math.round(centerX - this.copiedBubble.offsetWidth / 2);
+      const top = Math.round(topY - (this.copiedBubble.offsetHeight || 36));
+      if (!Number.isNaN(left) && !Number.isNaN(top)) {
+        this.copiedBubble.style.left = `${left}px`;
+        this.copiedBubble.style.top = `${top}px`;
+      } else {
+        // fallback: center top area
+        this.copiedBubble.style.left = `${Math.round(bounds.left + bounds.width/2 - this.copiedBubble.offsetWidth/2)}px`;
+        this.copiedBubble.style.top = `${Math.round(bounds.top + bounds.height * (this.layout.createPrivate - 0.07))}px`;
+      }
     } catch (e) {
       // ignore positioning errors
     }
@@ -814,6 +823,13 @@ export class LobbyScene extends Phaser.Scene {
     
     if (this.roomCodeInput && this.roomCodeInput.parentNode) {
       this.roomCodeInput.parentNode.removeChild(this.roomCodeInput);
+    }
+    
+    if (this.copiedBubble && this.copiedBubble.parentNode) {
+      // Clear any pending timeouts first
+      window.clearTimeout((this.copiedBubble as any)._hideTimeout);
+      this.copiedBubble.parentNode.removeChild(this.copiedBubble);
+      this.copiedBubble = undefined;
     }
   }
 }
