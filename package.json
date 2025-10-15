@@ -1,32 +1,26 @@
 {
-  "name": "air-hockey-game",
+  "name": "air-hockey-multiplayer",
   "version": "1.0.0",
-  "description": "Full-stack Air Hockey game built with Node.js, Express, Phaser.js and Socket.IO",
-  "main": "server/server.js",
+  "description": "Real-time multiplayer air hockey game",
+  "main": "server.js",
   "scripts": {
-    "start": "npm run server",
-    "server": "cd server; npm start",
-    "dev": "cd server; npm run dev",
-    "install-server": "cd server; npm install",
-    "install-client": "cd client; npm install"
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
   },
   "keywords": [
     "air-hockey",
-    "phaser",
-    "nodejs",
-    "express",
-    "socketio",
     "multiplayer",
+    "socket.io",
+    "real-time",
     "game"
   ],
-  "author": "",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/msachin93/air-hockey.git"
-  },
-  "engines": {
-    "node": ">=16.0.0",
-    "npm": ">=8.0.0"
-  }
+  "author": "Your Name",
+  "license": "MIT"
 }
