@@ -68,13 +68,13 @@ body {
 }
 
 .logo-section {
-  margin-bottom: 32px;
+  margin-bottom: 20px;
 }
 
 .logo-icon {
   display: inline-block;
   font-size: 48px;
-  margin-bottom: 16px;
+  margin-bottom: 4px;
   filter: drop-shadow(0 4px 8px rgba(59, 130, 246, 0.3));
 }
 
@@ -94,11 +94,11 @@ body {
 }
 
 .form-section {
-  margin-bottom: 24px;
+  margin-bottom: 14px;
 }
 
 .input-group {
-  margin-bottom: 24px;
+  margin-bottom: 14px;
   text-align: left;
 }
 

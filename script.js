@@ -14,6 +14,9 @@ var x_max = 900;
 var y_min = 50;
 var y_max = 500;
 
+// Particle system for hit effects
+var particles = [];
+
 // Multiplayer variables
 var socket = null;
 var isMultiplayer = false;
@@ -22,6 +25,21 @@ var playerNumber = null; // 1 or 2
 var currentRoomId = null;
 var isConnected = false;
 var waitingForPlayer = false;
+
+// Network optimization variables
+var lastPaddleUpdate = 0;
+var paddleUpdateInterval = 50; // Send updates every 50ms (20fps)
+var lastSentPaddleX = 0;
+var lastSentPaddleY = 0;
+var paddleMovementThreshold = 2; // Only send if moved more than 2 pixels
+
+// Paddle interpolation for smooth multiplayer movement
+var opponentPaddleTarget = { x: 0, y: 0 };
+var paddleInterpolationSpeed = 0.15; // Smooth interpolation factor
+
+// Ball update throttling
+var lastBallUpdate = 0;
+var ballUpdateInterval = 33; // Send ball updates every 33ms (30fps)
 
 // Ball stuck detection
 var ballStuckTimer = 0;
@@ -76,7 +94,18 @@ var ballColors = {
 var audioContext = new (window.AudioContext || window.webkitAudioContext)();
 
 function playHitSound() {
-  createBeep(200, 0.1, 'square');
+  // Play the tennis ball hit audio
+  const hitAudio = document.getElementById('hitSound');
+  if (hitAudio) {
+    // Reset audio to beginning for rapid hits
+    hitAudio.currentTime = 0;
+    hitAudio.volume = 0.6; // Set volume to 60%
+    
+    // Play the tennis ball hit sound
+    hitAudio.play().catch(error => {
+      console.log('Could not play hit audio:', error);
+    });
+  }
 }
 
 function playGoalSound() {
@@ -103,11 +132,26 @@ function initializeAudioFiles() {
   // Pre-load and test audio files
   const crowdCheerAudio = document.getElementById('crowdCheerSound');
   if (crowdCheerAudio) {
-    // Set initial volume
     crowdCheerAudio.volume = 0.8;
-    
-    // Test if audio can be played (this helps with browser audio policies)
     crowdCheerAudio.load();
+  }
+  
+  const hitAudio = document.getElementById('hitSound');
+  if (hitAudio) {
+    hitAudio.volume = 0.6;
+    hitAudio.load();
+  }
+  
+  const winningAudio = document.getElementById('winningSound');
+  if (winningAudio) {
+    winningAudio.volume = 0.8;
+    winningAudio.load();
+  }
+  
+  const wallAudio = document.getElementById('wallSound');
+  if (wallAudio) {
+    wallAudio.volume = 0.5;
+    wallAudio.load();
   }
 }
 
@@ -139,7 +183,18 @@ function showGoalCelebration(playerNumber) {
 }
 
 function playWallSound() {
-  createBeep(150, 0.1, 'sawtooth');
+  // Play the ball hitting table audio
+  const wallAudio = document.getElementById('wallSound');
+  if (wallAudio) {
+    // Reset audio to beginning for rapid hits
+    wallAudio.currentTime = 0;
+    wallAudio.volume = 0.5; // Set volume to 50%
+    
+    // Play the ball hitting table sound
+    wallAudio.play().catch(error => {
+      console.log('Could not play wall audio:', error);
+    });
+  }
 }
 
 function createBeep(frequency, duration, type) {
@@ -157,6 +212,75 @@ function createBeep(frequency, duration, type) {
   
   oscillator.start(audioContext.currentTime);
   oscillator.stop(audioContext.currentTime + duration);
+}
+
+// Multiplayer paddle interpolation function
+function updatePaddleInterpolation() {
+  if (!isMultiplayer || !isConnected) return;
+  
+  // Interpolate opponent's paddle position for smooth movement
+  if (playerNumber === 1) {
+    // Player 1 sees smooth Player 2 paddle
+    player2Mallet.x += (opponentPaddleTarget.x - player2Mallet.x) * paddleInterpolationSpeed;
+    player2Mallet.y += (opponentPaddleTarget.y - player2Mallet.y) * paddleInterpolationSpeed;
+  } else if (playerNumber === 2) {
+    // Player 2 sees smooth Player 1 paddle
+    player1Mallet.x += (opponentPaddleTarget.x - player1Mallet.x) * paddleInterpolationSpeed;
+    player1Mallet.y += (opponentPaddleTarget.y - player1Mallet.y) * paddleInterpolationSpeed;
+  }
+}
+
+// Particle system functions
+function createHitEffect(x, y, ballColor) {
+  // Create 3-4 particles spreading from the hit point
+  var particleCount = Math.floor(Math.random() * 2) + 3; // 3-4 particles
+  
+  for (var i = 0; i < particleCount; i++) {
+    var particle = new Particle(x, y, ballColors[ballColor]);
+    particles.push(particle);
+  }
+}
+
+function updateParticles() {
+  // Update and remove expired particles
+  for (var i = particles.length - 1; i >= 0; i--) {
+    var particle = particles[i];
+    
+    // Update position
+    particle.x += particle.vx;
+    particle.y += particle.vy;
+    
+    // Apply gravity and friction
+    particle.vy += 0.15; // Slight gravity
+    particle.vx *= 0.98; // Air friction
+    particle.vy *= 0.98;
+    
+    // Decrease life
+    particle.life--;
+    
+    // Remove dead particles
+    if (particle.life <= 0) {
+      particles.splice(i, 1);
+    }
+  }
+}
+
+function drawParticles() {
+  for (var i = 0; i < particles.length; i++) {
+    var particle = particles[i];
+    
+    // Calculate opacity based on remaining life
+    var opacity = particle.life / particle.maxLife;
+    
+    // Draw particle
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.fillStyle = particle.color;
+    ctx.beginPath();
+    ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 // Socket.IO functions
@@ -218,12 +342,13 @@ function initializeSocket() {
   
   // Game sync events
   socket.on('paddleUpdate', (data) => {
-    if (data.playerNumber === 1) {
-      player1Mallet.x = data.x;
-      player1Mallet.y = data.y;
-    } else if (data.playerNumber === 2) {
-      player2Mallet.x = data.x;
-      player2Mallet.y = data.y;
+    // Set target position for interpolation instead of direct assignment
+    if (data.playerNumber === 1 && playerNumber !== 1) {
+      opponentPaddleTarget.x = data.x;
+      opponentPaddleTarget.y = data.y;
+    } else if (data.playerNumber === 2 && playerNumber !== 2) {
+      opponentPaddleTarget.x = data.x;
+      opponentPaddleTarget.y = data.y;
     }
   });
   
@@ -314,7 +439,18 @@ function showWaitingScreen(roomId) {
   overlay.innerHTML = `
     <div style="text-align: center;">
       <div style="margin-bottom: 20px;">🎮 Room Created!</div>
-      <div style="font-size: 2em; font-weight: bold; color: #60a5fa; margin-bottom: 20px;">${roomId}</div>
+      <div style="font-size: 2em; font-weight: bold; color: #60a5fa; margin-bottom: 10px;">${roomId}</div>
+      <button id="copyRoomCode" style="
+        background: #3b82f6;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-size: 1rem;
+        cursor: pointer;
+        margin-bottom: 20px;
+        transition: background 0.3s ease;
+      " onclick="copyRoomCode('${roomId}')">📋 Copy Code</button>
       <div style="margin-bottom: 20px;">Share this code with your friend</div>
       <div style="font-size: 1.2em; opacity: 0.8;">Waiting for player 2 to join...</div>
       <div style="width: 200px; height: 4px; background: #334155; border-radius: 2px; overflow: hidden; margin-top: 20px;">
@@ -330,6 +466,59 @@ function hideWaitingScreen() {
   const overlay = document.getElementById('waitingOverlay');
   if (overlay) {
     document.body.removeChild(overlay);
+  }
+}
+
+function copyRoomCode(roomCode) {
+  // Try to use the modern clipboard API
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(roomCode).then(() => {
+      showCopyFeedback('Code copied to clipboard!');
+    }).catch(() => {
+      // Fallback if clipboard API fails
+      fallbackCopyTextToClipboard(roomCode);
+    });
+  } else {
+    // Fallback for older browsers or non-secure contexts
+    fallbackCopyTextToClipboard(roomCode);
+  }
+}
+
+function fallbackCopyTextToClipboard(text) {
+  const textArea = document.createElement('textarea');
+  textArea.value = text;
+  textArea.style.position = 'fixed';
+  textArea.style.left = '-999999px';
+  textArea.style.top = '-999999px';
+  document.body.appendChild(textArea);
+  textArea.focus();
+  textArea.select();
+  
+  try {
+    const successful = document.execCommand('copy');
+    if (successful) {
+      showCopyFeedback('Code copied to clipboard!');
+    } else {
+      showCopyFeedback('Failed to copy code');
+    }
+  } catch (err) {
+    showCopyFeedback('Failed to copy code');
+  }
+  
+  document.body.removeChild(textArea);
+}
+
+function showCopyFeedback(message) {
+  const button = document.getElementById('copyRoomCode');
+  if (button) {
+    const originalText = button.innerHTML;
+    button.innerHTML = '✅ Copied!';
+    button.style.background = '#22c55e';
+    
+    setTimeout(() => {
+      button.innerHTML = originalText;
+      button.style.background = '#3b82f6';
+    }, 2000);
   }
 }
 
@@ -473,6 +662,15 @@ function startMultiplayerGame(data) {
   isMultiplayer = true;
   gameRunning = true;
   
+  // Initialize opponent paddle target position
+  if (playerNumber === 1) {
+    opponentPaddleTarget.x = player2Mallet.x;
+    opponentPaddleTarget.y = player2Mallet.y;
+  } else if (playerNumber === 2) {
+    opponentPaddleTarget.x = player1Mallet.x;
+    opponentPaddleTarget.y = player1Mallet.y;
+  }
+  
   // Set game state from server
   if (data.gameState) {
     ball.x = data.gameState.ball.x;
@@ -570,6 +768,18 @@ var Ball = function(x, y, r) {
   this.radius = r;
 }
 
+// Particle class for hit effects
+var Particle = function(x, y, color) {
+  this.x = x;
+  this.y = y;
+  this.vx = (Math.random() - 0.5) * 8; // Random horizontal velocity
+  this.vy = (Math.random() - 0.5) * 8; // Random vertical velocity
+  this.color = color;
+  this.life = 60; // 1 second at 60fps
+  this.maxLife = 60;
+  this.size = Math.random() * 4 + 2; // Random size between 2-6 pixels
+}
+
 // Initialize game objects
 var player1Mallet, player2Mallet, ball;
 var gameLoop = null;
@@ -660,12 +870,25 @@ function mouseMoveHandler(e) {
       }
     }
     
-    // Send paddle position to other player
+    // Send paddle position to other player with throttling
     if (currentMallet && paddleNumber && socket && isConnected) {
-      socket.emit('paddleMove', {
-        x: currentMallet.x,
-        y: currentMallet.y
-      });
+      const now = Date.now();
+      const deltaX = Math.abs(currentMallet.x - lastSentPaddleX);
+      const deltaY = Math.abs(currentMallet.y - lastSentPaddleY);
+      
+      // Only send if enough time has passed AND paddle moved significantly
+      if ((now - lastPaddleUpdate) > paddleUpdateInterval && 
+          (deltaX > paddleMovementThreshold || deltaY > paddleMovementThreshold)) {
+        
+        socket.emit('paddleMove', {
+          x: currentMallet.x,
+          y: currentMallet.y
+        });
+        
+        lastPaddleUpdate = now;
+        lastSentPaddleX = currentMallet.x;
+        lastSentPaddleY = currentMallet.y;
+      }
     }
   } else if (gameMode === 'multiplayer') {
     // Original multiplayer (local)
@@ -928,16 +1151,21 @@ function updatePhysics() {
   yspeed *= 0.995;
   
   // Send updates to other players if in multiplayer
-  if (isMultiplayer && socket && isConnected) {
-    // Send ball position update
-    socket.emit('ballUpdate', {
-      x: ball.x,
-      y: ball.y,
-      vx: xspeed,
-      vy: yspeed
-    });
+  if (isMultiplayer && socket && isConnected && playerRole === 'host') {
+    const now = Date.now();
     
-    // Send score update if changed
+    // Send ball position update with throttling
+    if ((now - lastBallUpdate) > ballUpdateInterval) {
+      socket.emit('ballUpdate', {
+        x: ball.x,
+        y: ball.y,
+        vx: xspeed,
+        vy: yspeed
+      });
+      lastBallUpdate = now;
+    }
+    
+    // Send score update if changed (immediate)
     if (scoreChanged) {
       socket.emit('scoreUpdate', {
         player1: player1_score,
@@ -1103,6 +1331,9 @@ function handleMalletCollision(mallet) {
   if (dist < minDistance && dist > 0) {
     playHitSound();
     
+    // Create hit effect particles at collision point
+    createHitEffect(ball.x, ball.y, currentBallColor);
+    
     // Calculate collision vector
     var dx = ball.x - mallet.x;
     var dy = ball.y - mallet.y;
@@ -1176,10 +1407,19 @@ function play() {
   computerAI();
   updatePhysics();
   
+  // Update multiplayer paddle interpolation
+  updatePaddleInterpolation();
+  
+  // Update particles
+  updateParticles();
+  
   // Draw game objects
   drawMallet(player1Mallet);
   drawMallet(player2Mallet);
   drawBall();
+  
+  // Draw particles on top
+  drawParticles();
 }
 
 function checkBallStuck() {
